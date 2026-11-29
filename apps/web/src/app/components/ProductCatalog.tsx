@@ -253,6 +253,16 @@ export function ProductCatalog({
                           <p className="mt-2 text-sm font-semibold text-[#9a6d3e]">
                             {product.price.toLocaleString('vi-VN')} đ
                           </p>
+                          {product.category !== 'TOPPING' && (
+                            <div className="mt-2 space-y-1 text-xs text-[#69746b]">
+                              <p className="font-semibold text-[#59775e]">
+                                Size M · Giá gốc
+                              </p>
+                              <p>
+                                Up size: +7.000đ · Giảm size: -7.000đ
+                              </p>
+                            </div>
+                          )}
                         </div>
                         <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5">
                           <button

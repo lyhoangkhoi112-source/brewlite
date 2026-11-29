@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { OrderIntent, Product } from '../types';
+import { getSizedUnitPrice } from '../pricing';
 
 interface ProductOptionsDialogProps {
   product: Product | null;
@@ -44,6 +45,8 @@ export function ProductOptionsDialog({
 }: ProductOptionsDialogProps) {
   if (!product) return null;
 
+  const unitPrice = getSizedUnitPrice(product.price, size, product.category);
+
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center overflow-y-auto bg-black/40 p-0 sm:items-center sm:p-4">
       <section
@@ -64,7 +67,7 @@ export function ProductOptionsDialog({
               {product.name}
             </h2>
             <p className="mt-1 text-sm text-[#69746b]">
-              {product.price.toLocaleString('vi-VN')} đ · Chưa tính phụ thu
+              {unitPrice.toLocaleString('vi-VN')} đ / món · Giá theo size
             </p>
           </div>
           <button
@@ -88,7 +91,13 @@ export function ProductOptionsDialog({
               >
                 {['S', 'M', 'L'].map((option) => (
                   <option key={option} value={option}>
-                    Size {option}
+                    Size {option} (
+                    {getSizedUnitPrice(
+                      product.price,
+                      option,
+                      product.category,
+                    ).toLocaleString('vi-VN')}{' '}
+                    đ)
                   </option>
                 ))}
               </select>
@@ -160,6 +169,13 @@ export function ProductOptionsDialog({
             </label>
           </>
         )}
+
+        <div className="mt-5 flex justify-between rounded-xl bg-[#f4f7f2] px-4 py-3 font-semibold text-[#304b39]">
+          <span>Tạm tính</span>
+          <span>
+            {(unitPrice * quantity).toLocaleString('vi-VN')} đ
+          </span>
+        </div>
 
         <div className="mt-5 grid gap-3 sm:mt-6 sm:grid-cols-2">
           <button

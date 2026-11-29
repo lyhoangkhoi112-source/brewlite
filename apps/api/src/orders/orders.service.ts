@@ -171,13 +171,23 @@ export class OrdersService {
           throw new NotFoundException('Không tìm thấy sản phẩm');
         }
 
-        const itemSubtotal = product.basePrice.mul(item.quantity);
+        const selectedSize = item.selectedSize ?? 'M';
+        const sizeAdjustment =
+          product.category === 'TOPPING'
+            ? 0
+            : selectedSize === 'S'
+              ? -7_000
+              : selectedSize === 'L'
+                ? 7_000
+                : 0;
+        const unitPrice = product.basePrice.add(sizeAdjustment);
+        const itemSubtotal = unitPrice.mul(item.quantity); // Cấu trúc a.mul(b) = a * b, dùng để tính tổng tiền của từng sản phẩm trong đơn hàng
         return {
           productId: product.id,
           productName: product.name,
           quantity: item.quantity,
-          unitPrice: product.basePrice,
-          selectedSize: item.selectedSize ?? 'M',
+          unitPrice,
+          selectedSize, // Toán tử ?? dùng giá trị mặc định là 'M' nếu dữ liệu là null
           sugarLevel: item.sugarLevel ?? '100%',
           iceLevel: item.iceLevel ?? '100%',
           selectedToppings: JSON.stringify(item.selectedToppings ?? []),
@@ -185,12 +195,12 @@ export class OrdersService {
         };
       });
       const subtotal = orderItems.reduce(
-        (total, item) => total.add(item.subtotal),
-        new Prisma.Decimal(0),
+        (total, item) => total.add(item.subtotal), // Cộng tất cả sản phẩm trong đơn hàng để tính tổng tiền trước khi áp dụng giảm giá
+        new Prisma.Decimal(0), // Tránh sai số khi tính tiền
       );
 
       const maxRedeemPoints = Math.floor(
-        subtotal.mul(20).div(100).div(3_000).toNumber(),
+        subtotal.mul(20).div(100).div(3_000).toNumber(), //(subtotal * 20%) / 3000. toNumber() chuyển Decimal thành number
       );
       if (redeemPoints > maxRedeemPoints) {
         throw new BadRequestException(
@@ -198,14 +208,14 @@ export class OrdersService {
         );
       }
 
-      const discountAmount = new Prisma.Decimal(redeemPoints * 3_000);
-      let loyaltyBalanceAfterRedemption: number | null = null;
+      const discountAmount = new Prisma.Decimal(redeemPoints * 3_000); // Tạo một object Decimal từ số điểm đổi ra tiền
+      let loyaltyBalanceAfterRedemption: number | null = null; // Khai báo biến lưu số dư điểm sau khi đổi, ban đầu là null
       if (redeemPoints > 0 && userId) {
-        const reservedPoints = await transaction.user.updateMany({
-          where: { id: userId, loyaltyPoints: { gte: redeemPoints } },
-          data: { loyaltyPoints: { decrement: redeemPoints } },
+        const reservedPoints = await transaction.user.updateMany({ // Cập nhật số điểm đã đổi của người dùng trong transaction
+          where: { id: userId, loyaltyPoints: { gte: redeemPoints } }, // Chỉ cập nhật nếu người dùng có đủ số điểm để đổi
+          data: { loyaltyPoints: { decrement: redeemPoints } }, // Cập nhật giảm số điểm của người dùng
         });
-        if (reservedPoints.count !== 1) {
+        if (reservedPoints.count !== 1) { // Nếu không cập nhật được điểm, nghĩa là người dùng không có đủ số điểm để đổi
           throw new ConflictException(
             'Số dư điểm không đủ, vui lòng tải lại điểm khách hàng',
           );

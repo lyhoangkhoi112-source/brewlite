@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { getSizePriceAdjustment, getSizedUnitPrice } from '../app/pricing';
 
 export interface CartItem {
   id: string;
   productId?: string;
   name: string;
+  basePrice?: number;
   price: number;
   quantity: number;
   category?: string;
@@ -48,9 +50,19 @@ export const useCartStore = create<CartState>()(
           if (!item || item.category === 'TOPPING') return state;
 
           const productId = item.productId ?? item.id;
+          const basePrice =
+            item.basePrice ??
+            item.price -
+              getSizePriceAdjustment(item.selectedSize ?? 'M', item.category);
           const updatedItem = {
             ...item,
             ...options,
+            basePrice,
+            price: getSizedUnitPrice(
+              basePrice,
+              options.selectedSize,
+              item.category,
+            ),
             id: JSON.stringify([
               productId,
               options.selectedSize,
