@@ -203,16 +203,17 @@ describe('OrdersService', () => {
     await service.createOrderForUser(multiRequest, userId);
 
     const createData = prisma.order.create.mock.calls[0][0].data;
-    expect(createData.subtotal.toString()).toBe('80000');
-    expect(createData.totalAmount.toString()).toBe('80000');
+    expect(createData.subtotal.toString()).toBe('94000');
+    expect(createData.totalAmount.toString()).toBe('94000');
     expect(createData.orderItems.create).toMatchObject([
       {
         productId,
+        unitPrice: new Prisma.Decimal('32000'),
         selectedSize: 'L',
         sugarLevel: '50%',
         iceLevel: '0%',
         selectedToppings: '["trân châu","pudding"]',
-        subtotal: new Prisma.Decimal('50000'),
+        subtotal: new Prisma.Decimal('64000'),
       },
       {
         productId: secondProductId,
@@ -224,6 +225,46 @@ describe('OrdersService', () => {
       },
     ]);
     expect(prisma.product.updateMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('reduces the unit price for size S', async () => {
+    const smallSizeRequest: CreateOrderDto = {
+      shippingAddress: request.shippingAddress,
+      contactPhone: request.contactPhone,
+      items: [{ productId, quantity: 2, selectedSize: 'S' }],
+    };
+
+    await service.createOrderForUser(smallSizeRequest, userId);
+
+    const createData = prisma.order.create.mock.calls[0][0].data;
+    expect(createData.subtotal.toString()).toBe('36000');
+    expect(createData.orderItems.create[0]).toMatchObject({
+      unitPrice: new Prisma.Decimal('18000'),
+      selectedSize: 'S',
+      subtotal: new Prisma.Decimal('36000'),
+    });
+  });
+
+  it('does not apply size pricing to a topping', async () => {
+    prisma.product.findUnique.mockResolvedValue({
+      ...latte,
+      category: 'TOPPING',
+    });
+
+    await service.createOrderForUser(
+      {
+        shippingAddress: request.shippingAddress,
+        contactPhone: request.contactPhone,
+        items: [{ productId, quantity: 1, selectedSize: 'L' }],
+      },
+      userId,
+    );
+
+    const createData = prisma.order.create.mock.calls[0][0].data;
+    expect(createData.orderItems.create[0]).toMatchObject({
+      unitPrice: new Prisma.Decimal('25000'),
+      subtotal: new Prisma.Decimal('25000'),
+    });
   });
 
   it('stores the order note and supports multiple customized lines for one product', async () => {

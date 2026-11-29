@@ -15,6 +15,7 @@ import { OrderConfirmationDialog } from './components/OrderConfirmationDialog';
 import { OrderHistoryDialog } from './components/OrderHistoryDialog';
 import { ProductOptionsDialog } from './components/ProductOptionsDialog';
 import { ProductCatalog } from './components/ProductCatalog';
+import { getSizedUnitPrice } from './pricing';
 import {
   apiUrl,
   getGuestOrderTokens,
@@ -225,6 +226,7 @@ export default function MenuPage() {
       id: JSON.stringify([product.id]),
       productId: product.id,
       name: product.name,
+      basePrice: product.price,
       price: product.price,
       quantity: 1,
       category: product.category ?? undefined,
@@ -255,7 +257,12 @@ export default function MenuPage() {
             ]),
       productId: configProduct.id,
       name: configProduct.name,
-      price: configProduct.price,
+      basePrice: configProduct.price,
+      price: getSizedUnitPrice(
+        configProduct.price,
+        selectedSize,
+        configProduct.category,
+      ),
       quantity: configuredQuantity,
       category: configProduct.category ?? undefined,
       ...(configProduct.category === 'TOPPING'
@@ -282,7 +289,13 @@ export default function MenuPage() {
       ],
       false,
       directOrderNote,
-      getRedeemablePoints(configProduct.price * configuredQuantity),
+      getRedeemablePoints(
+        getSizedUnitPrice(
+          configProduct.price,
+          selectedSize,
+          configProduct.category,
+        ) * configuredQuantity,
+      ),
     );
   }
 
@@ -1157,7 +1170,15 @@ export default function MenuPage() {
             <LoyaltyRedemptionField
               balance={loyalty?.balance ?? null}
               loading={loadingLoyalty}
-              subtotal={(configProduct?.price ?? 0) * configuredQuantity}
+              subtotal={
+                configProduct
+                  ? getSizedUnitPrice(
+                      configProduct.price,
+                      selectedSize,
+                      configProduct.category,
+                    ) * configuredQuantity
+                  : 0
+              }
               points={redeemPoints}
               onPointsChange={setRedeemPoints}
             />

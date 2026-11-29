@@ -110,6 +110,11 @@ export function CartDrawer({
                                 {['S', 'M', 'L'].map((size) => (
                                   <option key={size} value={size}>
                                     Size {size}
+                                    {size === 'S'
+                                      ? ' (-7.000đ)'
+                                      : size === 'L'
+                                        ? ' (+7.000đ)'
+                                        : ''}
                                   </option>
                                 ))}
                               </select>
@@ -217,7 +222,8 @@ export function CartDrawer({
                 />
               </label>
               <p className="mt-2 text-xs text-[#818a81]">
-                Tùy chọn size, đường và đá hiện chưa tính phụ thu.
+                Size S giảm 7.000đ, size M giữ giá gốc và size L tăng
+                7.000đ.
               </p>
               <button
                 type="button"
